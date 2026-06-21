@@ -1,0 +1,10 @@
+pymupdf
+tal
+sentence-transformers
+faiss-cpu
+numpy
+openai
+dotenv
+fastapi
+slowapi
+uvicorn

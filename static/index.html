@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ENSIAS - Assistant RAG Financier</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Style Cyber-Luxe & Neo-brutalist personnalisé */
+        body {
+            background-color: #0B0F17; /* Fond ultra sombre */
+            color: #E2E8F0;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .neo-box {
+            background-color: #131A26;
+            border: 3px solid #00FF66; /* Bordure néon verte */
+            box-shadow: 5px 5px 0px #00FF66;
+            transition: all 0.2s ease;
+        }
+        .neo-box:focus-within {
+            box-shadow: 8px 8px 0px #00FF66;
+            transform: translate(-2px, -2px);
+        }
+        .neo-btn {
+            background-color: #00FF66;
+            color: #0B0F17;
+            font-weight: bold;
+            border: 2px solid #00FF66;
+            box-shadow: 3px 3px 0px #FFFFFF;
+            transition: all 0.1s ease;
+        }
+        .neo-btn:hover {
+            transform: translate(-1px, -1px);
+            box-shadow: 5px 5px 0px #FFFFFF;
+        }
+        .neo-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 0px 0px 0px #FFFFFF;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0B0F17; }
+        ::-webkit-scrollbar-thumb { background: #131A26; border-radius: 3px; }
+    </style>
+</head>
+<body class="h-screen flex flex-col justify-between p-4 md:p-8">
+
+    <header class="w-full max-w-4xl mx-auto mb-6 flex justify-between items-center border-b-2 border-dashed border-gray-700 pb-4">
+        <div>
+            <h1 class="text-2xl font-black text-[#00FF66] tracking-wider">IDF-BOT // RAG_SYSTEM</h1>
+            <p class="text-xs text-gray-400 mt-1">Analyse Documentaire Financière & Réglementaire</p>
+        </div>
+        <div class="text-right text-xs text-gray-500">
+            <span>STATUS: <span class="text-[#00FF66] font-bold animate-pulse">ONLINE</span></span>
+        </div>
+    </header>
+
+    <main class="w-full max-w-4xl mx-auto flex-1 overflow-y-auto pr-2 space-y-4 mb-6" id="chat-container">
+        <div class="p-4 rounded neo-box max-w-3xl">
+            <p class="text-xs text-[#00FF66] mb-1">// SYSTEM_INIT</p>
+            <p class="text-sm">L'indexation initiale est terminée. Posez-moi vos questions sur le corpus financier (Impôts, conformité, régulations...). Je m'appuierai strictement sur les documents fournis.</p>
+        </div>
+    </main>
+
+    <footer class="w-full max-w-4xl mx-auto">
+        <form id="chat-form" class="flex gap-4 items-center">
+            <div class="flex-1 p-2 rounded neo-box flex items-center">
+                <span class="text-[#00FF66] font-bold px-2">&gt;</span>
+                <input type="text" id="user-input" placeholder="Saisissez votre question ici..." autocomplete="off" required
+                    class="w-full bg-transparent border-none outline-none text-sm text-white placeholder-gray-500 p-2">
+            </div>
+            <button type="submit" id="submit-btn" class="neo-btn px-6 py-4 rounded text-sm tracking-widest uppercase">
+                Envoyer
+            </button>
+        </form>
+    </footer>
+
+    <script>
+        const chatContainer = document.getElementById('chat-container');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const submitBtn = document.getElementById('submit-btn');
+
+        // Fonction pour faire défiler automatiquement le chat vers le bas
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Gestion de la soumission du formulaire
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = userInput.value.trim();
+            if (!query) return;
+
+            // 1. Désactiver l'input pendant le chargement
+            userInput.value = '';
+            userInput.disabled = true;
+            submitBtn.disabled = true;
+            submitBtn.innerText = "CHRONO...";
+
+            // 2. Afficher le message de l'utilisateur dans le chat
+            chatContainer.insertAdjacentHTML('beforeend', `
+                <div class="p-4 rounded border border-gray-700 bg-[#0B0F17] max-w-xl ml-auto text-right">
+                    <p class="text-xs text-gray-500 mb-1">// USER_QUERY</p>
+                    <p class="text-sm font-semibold text-white">${query}</p>
+                </div>
+            `);
+            scrollToBottom();
+
+            // 3. Afficher un indicateur de chargement temporaire pour le bot
+            const loadingId = 'loading-' + Date.now();
+            chatContainer.insertAdjacentHTML('beforeend', `
+                <div id="${loadingId}" class="p-4 rounded neo-box max-w-3xl opacity-60">
+                    <p class="text-xs text-yellow-500 animate-pulse">// RECHERCHE SÉMANTIQUE EN COURS...</p>
+                </div>
+            `);
+            scrollToBottom();
+
+            try {
+                // 4. Appel de ton API FastAPI locale
+                const response = await fetch('http://127.0.0.1:8000/api/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query })
+                });
+
+                // Gestion de l'erreur de Rate Limiting (SlowAPI)
+                if (response.status === 429) {
+                    throw new Error("Limite de requêtes dépassée (Max 5/min). Ralentissez !");
+                }
+
+                if (!response.ok) {
+                    throw new Error("Erreur serveur lors de la récupération des données.");
+                }
+
+                const data = await response.json();
+
+                // Supprimer l'élément de chargement
+                document.getElementById(loadingId).remove();
+
+                // 5. Construire l'affichage des sources si elles existent
+                let sourcesHtml = '';
+                if (data.sources && data.sources.length > 0) {
+                    sourcesHtml = `<div class="mt-3 pt-2 border-t border-gray-800 text-xs text-gray-400">
+                        <span class="text-[#00FF66] font-bold">SOURCES UTILISÉES :</span>
+                        <ul class="list-disc pl-4 mt-1 space-y-1">
+                            ${data.sources.map(src => `<li><span class="text-gray-500">[ID ${src.id}]</span> ${src.text.substring(0, 120)}...</li>`).join('')}
+                        </ul>
+                    </div>`;
+                }
+
+                // 6. Insérer la réponse propre de l'IA et ses sources dans l'interface
+                chatContainer.insertAdjacentHTML('beforeend', `
+                    <div class="p-4 rounded neo-box max-w-3xl">
+                        <p class="text-xs text-[#00FF66] mb-1">// BOT_RESPONSE</p>
+                        <p class="text-sm leading-relaxed text-gray-200">${data.answer.replace(/\n/g, '<br>')}</p>
+                        ${sourcesHtml}
+                    </div>
+                `);
+
+            } catch (error) {
+                // Gestion et affichage propre des erreurs graphiques (Rate limit ou crash)
+                document.getElementById(loadingId).remove();
+                chatContainer.insertAdjacentHTML('beforeend', `
+                    <div class="p-4 rounded border-2 border-red-500 bg-red-950 text-red-200 max-w-3xl">
+                        <p class="text-xs font-bold">// CRITICAL_ERROR</p>
+                        <p class="text-sm">${error.message}</p>
+                    </div>
+                `);
+            }
+
+            // 7. Réactiver l'interface
+            userInput.disabled = false;
+            submitBtn.disabled = false;
+            submitBtn.innerText = "Envoyer";
+            userInput.focus();
+            scrollToBottom();
+        });
+    </script>
+</body>
+</html>
