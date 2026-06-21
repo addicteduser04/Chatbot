@@ -1,6 +1,6 @@
-# IDF-BOT: Financial & Regulatory Document RAG System
+# Financial & Regulatory Document RAG System
 
-A local, secure, and optimized Retrieval-Augmented Generation (RAG) system for processing financial compliance documents and reports. Developed for the NLP module at ENSIAS as part of the Digital Engineering for Finance (IDF) program.
+A local, secure, and optimized Retrieval-Augmented Generation (RAG) system for processing financial compliance documents and reports.
 
 ---
 
@@ -110,6 +110,6 @@ Key environment variables (if needed):
 
 ---
 
-## 👨‍💼 Authors
+## � License
 
-Developed at ENSIAS for the Digital Engineering for Finance program
+Open source project
